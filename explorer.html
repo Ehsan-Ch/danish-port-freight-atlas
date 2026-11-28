@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Danish Port Freight Atlas</title>
+<style>
+:root{--bg:#eef2ee;--text:#193330;--green:#14684f;--soft:#d6e7df;--line:#c7d8cf;--muted:#4b665e}*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 system-ui,sans-serif}header,main,footer{max-width:1140px;margin:auto;padding:22px clamp(15px,4vw,44px)}header,footer{border-bottom:1px solid var(--line);display:flex;justify-content:space-between;gap:18px}footer{border-bottom:0;border-top:1px solid var(--line);color:var(--muted)}a{color:#0e5943}.hero{padding:40px 0 22px;max-width:800px}.tag{font-size:.85rem;color:var(--green);letter-spacing:.1em}.hero h1{font-size:clamp(39px,7vw,72px);line-height:1.04;letter-spacing:-.055em;margin:12px 0 20px}.hero p{font-size:1.15rem;color:var(--muted)}.panel{background:#fff;border:1px solid var(--line);padding:clamp(13px,3vw,26px);margin:18px 0}.panel h2{margin:0 0 12px}.controls{display:flex;flex-wrap:wrap;gap:17px}.controls label{min-width:125px;max-width:100%}select,button{font:inherit;color:var(--text);border:1px solid #85a298;border-radius:4px;background:#f5faf7;padding:.44rem .65rem;max-width:100%}select{display:block;margin-top:5px}button{cursor:pointer}button:focus-visible,select:focus-visible,a:focus-visible{outline:2px solid var(--green);outline-offset:3px}.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:12px;margin:15px 0}.stats div{border-top:1px solid var(--line);padding:8px 0}.stats strong{display:block;font-size:1.44rem}.muted,.stats span{color:var(--muted)}.scroll{overflow:auto}table{border-collapse:collapse;width:100%;white-space:nowrap;text-align:left}th,td{border-bottom:1px solid var(--line);padding:.55rem .65rem}thead th{font-weight:500;color:var(--muted)}.track{height:8px;background:var(--soft);min-width:88px}.track i{display:block;height:100%;background:var(--green)}.chart{display:grid;grid-template-columns:repeat(7,minmax(64px,1fr));min-width:510px;gap:8px;margin:14px 0}.column{background:#eef5f1;padding:5px;text-align:center;font-size:.84rem}.column .upright{height:85px;display:flex;align-items:flex-end;justify-content:center}.column i{display:block;background:var(--green);width:50%}.tools{margin:12px 0;display:flex;gap:12px;align-items:center;flex-wrap:wrap}.method{max-width:830px;margin:32px 0}tbody button{border:0;background:none;text-decoration:underline;color:#0e5943;padding:1px}
+</style></head><body>
+<header><strong>Danish Port Freight Atlas</strong><a href="https://github.com/Ehsan-Ch/danish-port-freight-atlas">GitHub</a></header><main>
+<section class="hero"><div class="tag">STATISTICS DENMARK · 2019–2025</div><h1>Which ports handle Denmark’s freight?</h1><p>Compare freight handled by major Danish seaports, see how concentrated it is, and check which port-year records are complete.</p></section>
+<section class="panel"><h2>Explore annual freight</h2><div class="controls"><label>Year<select id="year"></select></label><label>Cargo category<select id="goods"></select></label></div><div id="stats" class="stats" aria-live="polite"></div>
+<p id="coverage" class="muted"></p><p class="muted">Top-three share uses the total for individual ports with complete data. The published major-port total uses Statistics Denmark’s separate aggregate.</p></section>
+<section class="panel"><h2>Compare port records</h2><div class="controls"><label>Records<select id="filter"><option value="complete">Complete annual values</option><option value="all">All ports</option><option value="missing">Unavailable annual values</option></select></label></div><div class="tools"><button id="export" type="button">Download selected records</button><span id="count" class="muted"></span></div>
+<div class="scroll" tabindex="0"><table aria-label="Port freight by year and cargo"><thead><tr><th>Port</th><th>Freight (1,000 tonnes)</th><th>Share of reported named-port freight</th><th>Relative to largest port</th></tr></thead><tbody id="rows"></tbody></table></div></section>
+<section class="panel"><h2>View a port over time</h2><div class="controls"><label>Port<select id="port"></select></label></div><p id="trendNote" class="muted" aria-live="polite"></p><div class="scroll"><div id="trend" class="chart" role="img" aria-label="Annual port freight"></div></div></section>
+<section class="method"><h2>Source and interpretation</h2><p>SKIB72 covers major Danish seaports and combines goods loaded and unloaded. The unit is thousands of tonnes. The container category measures the weight of goods in containers. Each category is explored independently.</p><p>An annual port value requires four reported quarters for the chosen category and a complete positive all-goods year. Statistics Denmark notes that a year of missing values or zeros for a port can mark years outside major-port reporting. The named-port sample can change. Freight levels include both directions and describe handling at ports.</p><p id="updated"></p><a href="https://www.statbank.dk/SKIB72">Statistics Denmark SKIB72</a></section>
+</main><footer><span>Danish Port Freight Atlas</span><span>Source data by Statistics Denmark</span></footer>
+<script type="application/json" id="data"><!-- REPORT --></script>
+<script>
+const report=JSON.parse(document.getElementById('data').textContent);
+const get=id=>document.getElementById(id);
+const esc=value=>String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[c]);
+const opt=(value,label)=>'<option value="'+esc(value)+'">'+esc(label)+'</option>';
+const fmt=value=>value===null?'Unavailable':value.toLocaleString('en-US');
+const percent=value=>value===null?'—':value.toFixed(1)+'%';
+const selected=()=>report.series[get('goods').value][get('year').value];
+get('year').innerHTML=report.years.map(y=>opt(y,y)).join('');
+get('year').value='2025';
+get('goods').innerHTML=Object.entries(report.goods).map(([id,s])=>opt(id,s)).join('');
+get('goods').value='100';
+get('port').innerHTML=Object.entries(report.ports).sort((a,b)=>a[1].localeCompare(b[1],'da')).map(([id,s])=>opt(id,s)).join('');
+get('port').value=selected().rows[0].code;
+get('updated').textContent='Frozen source revision: '+report.updated.slice(0,10)+'.';
+let displayed=[];
+function trend(){
+  const code=get('port').value;
+  const series=report.years.map(y=>[y,report.series[get('goods').value][y].rows.find(r=>r.code===code)?.value??null]);
+  const max=Math.max(1,...series.map(([,value])=>value??0));
+  const title=report.ports[code]||'Port';
+  get('trendNote').textContent=title+' · '+report.goods[get('goods').value]+' · 1,000 tonnes each year';
+  get('trend').setAttribute('aria-label',title+': '+series.map(([y,v])=>y+' '+fmt(v)).join(', '));
+  get('trend').innerHTML=series.map(([y,v])=>'<div class="column"><strong>'+(v===null?'—':fmt(v))+'</strong><div class="upright">'+(v===null?'':'<i style="height:'+100*v/max+'%"></i>')+'</div>'+y+'</div>').join('');
+}
+function update(){
+  const r=selected();
+  const summary=[['Published total (1,000 t)',fmt(r.official)],['Complete named ports',r.complete+' / '+r.rows.length],['Named-port total (1,000 t)',fmt(r.named)],['Top three share',percent(r.top3)]];
+  get('stats').innerHTML=summary.map(([k,v])=>'<div><span>'+k+'</span><strong>'+v+'</strong></div>').join('');
+  get('coverage').textContent=r.missing+' named ports have unavailable annual values in this selection.';
+  if(!get('port').value)get('port').value=r.rows[0]?.code??'';
+  trend();
+  const mode=get('filter').value,max=Math.max(1,r.rows[0]?.value??0);
+  displayed=r.rows.filter(p=>mode==='all'||(mode==='missing'?p.value===null:p.value!==null));
+  get('count').textContent=displayed.length+' ports';
+  get('export').disabled=!displayed.length;
+  get('rows').innerHTML=displayed.map(p=>'<tr><th scope="row"><button type="button" data-id="'+esc(p.code)+'">'+esc(p.name)+'</button></th><td>'+fmt(p.value)+'</td><td>'+percent(p.value===null||!r.named?null:100*p.value/r.named)+'</td><td>'+(p.value===null?'—':'<div class="track" aria-hidden="true"><i style="width:'+100*p.value/max+'%"></i></div>')+'</td></tr>').join('');
+}
+for(const id of ['year','goods','filter'])get(id).onchange=update;
+get('port').onchange=trend;
+get('rows').onclick=e=>{if(e.target.dataset.id){get('port').value=e.target.dataset.id;trend();get('port').focus();}};
+get('export').onclick=()=>{
+  const quote=value=>'"'+String(value??'').replace(/"/g,'""')+'"';
+  const lines=['port_code,port,year,cargo_code,cargo,freight_thousand_tonnes',
+    ...displayed.map(p=>[p.code,p.name,get('year').value,get('goods').value,report.goods[get('goods').value],p.value].map(quote).join(','))];
+  const url=URL.createObjectURL(new Blob([lines.join('\n')+'\n'],{type:'text/csv'}));
+  const a=document.createElement('a');a.href=url;a.download='danish-port-freight.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
+};
+update();
+</script></body></html>
